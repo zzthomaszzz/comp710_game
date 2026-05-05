@@ -3,6 +3,9 @@
 *.obj
 *.exe
 *.dll
+]SDL2.dll
+]SDL2_image.dll
+]glew32.dll
 *.lib
 *.pdb
 *.ilk
