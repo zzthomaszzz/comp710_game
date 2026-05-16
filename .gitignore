@@ -3,13 +3,12 @@
 *.obj
 *.exe
 *.dll
-]SDL2.dll
-]SDL2_image.dll
-]glew32.dll
 *.lib
 *.pdb
 *.ilk
 *.exp
+*.iobj
+*.ipdb
 
 # Visual Studio
 .vs/
@@ -17,8 +16,19 @@ x64/
 x86/
 Debug/
 Release/
+game/
+temp/
 *.user
 *.suo
 *.opensdf
 *.sdf
 *.ipch
+*.vc.db
+*.vc.opendb
+
+# Log files
+*.log
+
+# OS
+Thumbs.db
+.DS_Store

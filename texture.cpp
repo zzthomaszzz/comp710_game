@@ -5,6 +5,7 @@
 #include <SDL_image.h>
 #include <cassert>
 #include "glew.h"
+
 Texture::Texture()
 	: m_uiTextureId(0)
 	, m_iHeight(0)

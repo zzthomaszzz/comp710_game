@@ -1,6 +1,12 @@
 #include "game.h"
 #include "logmanager.h"
 #include "renderer.h"
+#include "sprite.h"
+#include "scenesplashaut.h"
+#include "scenemap.h"
+#include "lib/imgui/imgui_impl_sdl2.h"
+#include "lib/imgui/imgui_impl_opengl3.h"
+#include "inputsystem.h"
 
 Game* Game::sm_pInstance = 0;
 
@@ -31,17 +37,40 @@ void Game::Quit() {
 }
 
 bool Game::Initialise() {
-	int bbWidth = 1024;
-	int bbHeight = 768;
+	int bbWidth = 800;
+	int bbHeight = 600;
 
 	m_pRenderer = new Renderer();
-	if (!m_pRenderer->Initialise(true, bbWidth, bbHeight)) {
+	if (!m_pRenderer->Initialise(false)) {
 		LogManager::GetInstance().Log("Renderer failed to initialise!");
 		return false;
 	}
 
 	bbWidth = m_pRenderer->GetWidth();
 	bbHeight = m_pRenderer->GetHeight();
+
+	m_pInputSystem = new InputSystem();
+	if (!m_pInputSystem->Initialise()) {
+		LogManager::GetInstance().Log("Failed to initialise input system");
+		return false;
+	}
+
+	Scene* pAutScene = 0;
+	pAutScene = new SceneSplashAut();
+	if (!pAutScene->Initialise(*m_pRenderer)) {
+		LogManager::GetInstance().Log("Failed to initialise Aut screen scene");
+		return false;
+	}
+	m_scene.push_back(pAutScene);
+	Scene* pScene = 0;
+	pScene = new SceneMap();
+	if (!pScene->Initialise(*m_pRenderer)) {
+		LogManager::GetInstance().Log("Failed to initialise game screen scene");
+		return false;
+	}
+	m_scene.push_back(pScene);
+	m_iCurrentScene = 0;
+
 
 	m_iLastTime = SDL_GetPerformanceCounter();
 
@@ -53,11 +82,7 @@ bool Game::DoGameLoop()
 {
 	const float stepSize = 1.0f / 60.0f;
 	// TODO: Process input here!
-	SDL_Event event;
-	while (SDL_PollEvent(&event) != 0)
-	{
-		continue;
-	}
+	m_pInputSystem->ProcessInput();
 	if (m_bLooping)
 	{
 		Uint64 current = SDL_GetPerformanceCounter();
@@ -83,7 +108,10 @@ bool Game::DoGameLoop()
 void Game::Process(float deltaTime)
 {
 	ProcessFrameCounting(deltaTime);
+
 	// TODO: Add game objects to process here!
+
+	m_scene[m_iCurrentScene]->Process(deltaTime, *m_pInputSystem);
 }
 
 void Game::Draw(Renderer& renderer)
@@ -91,10 +119,12 @@ void Game::Draw(Renderer& renderer)
 	++m_iFrameCount;
 	renderer.Clear();
 	// TODO: Add game objects to draw here!
+	m_scene[m_iCurrentScene]->Draw(renderer);
+	DebugDraw();
+
 	renderer.Present();
 }
-void
-Game::ProcessFrameCounting(float deltaTime)
+void Game::ProcessFrameCounting(float deltaTime)
 {
 	// Count total simulation time elapsed:
 	m_fElapsedSeconds += deltaTime;
@@ -105,4 +135,37 @@ Game::ProcessFrameCounting(float deltaTime)
 		m_iFPS = m_iFrameCount;
 		m_iFrameCount = 0;
 	}
+}
+
+void Game::DebugDraw()
+{
+	if (m_bShowDebugWindow)
+	{
+		bool open = true;
+		ImGui::Begin("Debug Window", &open, ImGuiWindowFlags_MenuBar); ImGui::Text("COMP710 GP Framework (%s)", "2024, S2");
+
+		if (ImGui::Button("Quit"))
+		{
+			Quit();
+		}
+
+		ImGui::SliderInt("Active scene", &m_iCurrentScene, 0, m_scene.size() - 1, "%d"); 
+		m_scene[m_iCurrentScene]->DebugDraw();
+
+		ImGui::End();
+	}
+}
+
+
+void Game::ToggleDebugWindow()
+{
+	m_bShowDebugWindow = !m_bShowDebugWindow;
+
+	m_pInputSystem->ShowMouseCursor(m_bShowDebugWindow);
+}
+
+void Game::NextScene()
+{
+	if (m_iCurrentScene < (int)m_scene.size() - 1)
+		m_iCurrentScene++;
 }
